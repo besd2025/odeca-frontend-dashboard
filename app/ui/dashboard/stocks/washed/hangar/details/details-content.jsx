@@ -121,13 +121,22 @@ function DetailsContent({ id, slug }) {
       setTotalCountTransfer(response?.count || 0);
       const results = response?.results;
       const transfersData = results?.map((transfer) => ({
+        ...transfer,
         id: transfer?.id,
+        code: transfer?.transfer_code || transfer?.transfer_ct_sdl_code,
         from_ct: transfer?.ct?.ct_nom,
         to_depulpeur_name: transfer?.sdl?.sdl_nom,
         society: transfer?.sdl?.societe?.nom_societe,
         date_transfert: transfer?.transfer_date,
+        date_enregistrement: transfer?.enregitrement_date || transfer?.created_at,
         usine: transfer?.usine_deparchage?.usine_name,
         photo_fiche: transfer?.photo_bordereau || null,
+        confirmation_status: transfer?.comfirmation_status,
+        est_confirme: transfer?.est_confirme,
+        status:
+          transfer?.status ??
+          transfer?.est_confirme ??
+          transfer?.comfirmation_status,
         localite: {
           province:
             transfer?.sdl?.sdl_adress?.zone_code?.commune_code?.province_code
@@ -372,7 +381,7 @@ function DetailsContent({ id, slug }) {
             <ShoppingCart /> Achats effectues
           </TabsTrigger>
           <TabsTrigger value="transferCt" className="hidden lg:flex shrink-0">
-            <Spline /> Transfer(CT vers SDL)
+            <Spline /> Transfer(Hangar vers UDP)
           </TabsTrigger>
           <TabsTrigger value="maps" className="hidden lg:flex shrink-0">
             <MapPinHouse /> Map
@@ -385,7 +394,11 @@ function DetailsContent({ id, slug }) {
         </TabsContent>
         <TabsContent value="transferCt">
           <h1 className="text-xl font-semibold m-2">Transfers effectues</h1>
-          <Transfers data={dataTransfert} datapagination={dataTransferPagination} />
+          <Transfers
+            data={dataTransfert}
+            datapagination={dataTransferPagination}
+            onRefresh={getTransfers}
+          />
         </TabsContent>
         <TabsContent value="maps">
           <div className="w-full h-full relative overflow-hidden">
