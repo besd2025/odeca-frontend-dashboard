@@ -16,12 +16,14 @@ export default function Transfers({ data, datapagination }) {
     return (
         <div className="w-full">
             <div className="w-full border rounded-md overflow-hidden">
+
+                
                 <Table>
                     <TableHeader>
                         <TableRow>
                             <TableHead className="pl-4">#</TableHead>
                             <TableHead>Societe</TableHead>
-                            <TableHead>From SDL</TableHead>
+                            <TableHead>From Hangar</TableHead>
                             <TableHead>Usine</TableHead>
                             <TableHead>Fiche</TableHead>
                             <TableHead>Date</TableHead>
