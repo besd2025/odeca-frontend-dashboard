@@ -28,12 +28,13 @@ import { UserContext } from "@/app/ui/context/User_Context";
 import { toast } from "sonner";
 import { fetchData } from "@/app/_utils/api";
 
+
 export default function Transfers({ data, datapagination, onRefresh }) {
   const user = React.useContext(UserContext);
   const [selectedTransfer, setSelectedTransfer] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-
   const handleDelete = async (id, name) => {
+    console.log("id: ", id)
     const promise = new Promise(async (resolve, reject) => {
       try {
         const results = await fetchData("delete", `cafe/transfert_sdl_usine/${id}/`, {
@@ -128,6 +129,7 @@ export default function Transfers({ data, datapagination, onRefresh }) {
                           <DropdownMenuItem
                             onClick={() =>
                               navigator.clipboard.writeText(`${product.id}`)
+
                             }
                           >
                             Copier trajet
@@ -144,19 +146,19 @@ export default function Transfers({ data, datapagination, onRefresh }) {
                           </DropdownMenuItem>
                           {(user?.session?.category === "Admin" ||
                             user?.session?.category === "Superviseur") && (
-                            <DropdownMenuItem
-                              onClick={() =>
-                                handleDelete(
-                                  product?.id,
-                                  product?.to_depulpeur_name || product?.usine
-                                )
-                              }
-                              className="cursor-pointer gap-2 font-medium text-destructive"
-                            >
-                              <TrashIcon className="h-4 w-4" />
-                              <span>Supprimer</span>
-                            </DropdownMenuItem>
-                          )}
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  handleDelete(
+                                    product?.id,
+                                    product?.to_depulpeur_name || product?.usine
+                                  )
+                                }
+                                className="cursor-pointer gap-2 font-medium text-destructive"
+                              >
+                                <TrashIcon className="h-4 w-4" />
+                                <span>Supprimer</span>
+                              </DropdownMenuItem>
+                            )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
