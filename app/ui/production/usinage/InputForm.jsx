@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar, Layers, Building2, Settings } from "lucide-react";
+import { Calendar, Layers, Building2, Settings, CheckCircle2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -33,6 +33,7 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
   const [error, setError] = useState(null);
   const [apiGradesMap, setApiGradesMap] = useState({});
   const [allSDLs, setAllSDLs] = useState([]);
+  const [selectedSDL, setSelectedSDL] = useState("");
 
   // Load confirmed receptions from API
   useEffect(() => {
@@ -60,8 +61,10 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
           });
         });
 
+        const sdls = Object.keys(newMap);
         setApiGradesMap(newMap);
-        setAllSDLs(Object.keys(newMap));
+        setAllSDLs(sdls);
+        setSelectedSDL((prev) => (prev && sdls.includes(prev) ? prev : sdls[0] || ""));
 
         // Initialiser toutes les cases à cocher à false par défaut
         const initialChecked = {};
@@ -241,54 +244,148 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
               </CardContent>
             </Card>
 
-            <Card className="shadow-none dark:bg-slate-950 border-slate-200 dark:border-slate-800">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                  <Layers className="h-5 w-5 text-primary" /> Quantités Usinées par Grade
-                </CardTitle>
-                <CardDescription>Affichage des grades par SDL</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {allSDLs.map((sdl) => {
-                    const grades = apiGradesMap[sdl] || [];
-                    return (
-                      <div key={sdl} className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-                        <Table>
-                          <TableCaption className="bg-slate-100 dark:bg-slate-900 p-2 text-left text-slate-700 dark:text-slate-300 w-max caption-top">
-                            SDL d'origine : <span className="text-primary text-md font-semibold">{sdl}</span>
-                          </TableCaption>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead className="w-[150px]">Grade</TableHead>
-                              <TableHead>Quantité (Kg)</TableHead>
-                              <TableHead>Nombre de Sacs</TableHead>
-                              <TableHead>Selectionnner/Combiner</TableHead>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-2 shadow-none dark:bg-slate-950 border-slate-200 dark:border-slate-800">
+                <CardHeader>
+                  <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                    <Layers className="h-5 w-5 text-primary" /> Quantités Usinées par Grade
+                  </CardTitle>
+                  <CardDescription>Choisissez une SDL puis sélectionnez les grades à combiner</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-slate-700 dark:text-slate-300">Sélectionner une SDL</Label>
+                    <Select value={selectedSDL} onValueChange={setSelectedSDL}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Choisir une SDL..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {allSDLs.map((sdl) => (
+                          <SelectItem key={sdl} value={sdl}>
+                            {sdl}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {selectedSDL ? (
+                    <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+                      <Table>
+                        <TableCaption className="bg-slate-100 dark:bg-slate-900 p-2 text-left text-slate-700 dark:text-slate-300 w-max caption-top">
+                          SDL sélectionnée : <span className="text-primary text-md font-semibold">{selectedSDL}</span>
+                        </TableCaption>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="w-[150px]">Grade</TableHead>
+                            <TableHead>Quantité (Kg)</TableHead>
+                            <TableHead>Nombre de Sacs</TableHead>
+                            <TableHead>Sélectionner / Combiner</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {(apiGradesMap[selectedSDL] || []).map((g) => (
+                            <TableRow key={g.id}>
+                              <TableCell className="font-medium">{g.grade}</TableCell>
+                              <TableCell>{g.quantite || "-"} Kg</TableCell>
+                              <TableCell>{g.nombreDeSacs || "-"} Sacs</TableCell>
+                              <TableCell>
+                                <Checkbox checked={!!checkedGrades[g.id]} onCheckedChange={() => handleCheckGrade(g.id)} />
+                              </TableCell>
                             </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {grades.map((g) => (
-                              <TableRow key={g.id}>
-                                <TableCell className="font-medium">{g.grade}</TableCell>
-                                <TableCell>{g.quantite || "-"} Kg</TableCell>
-                                <TableCell>{g.nombreDeSacs || "-"} Sacs</TableCell>
-                                <TableCell>
-                                  <Checkbox checked={!!checkedGrades[g.id]} onCheckedChange={() => handleCheckGrade(g.id)} />
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </div>
-                    );
-                  })}
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
+                      Aucune SDL disponible.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-1 shadow-none dark:bg-slate-950 border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+                <div>
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                      <CheckCircle2 className="h-5 w-5 text-primary" /> Détails à Combiner
+                    </CardTitle>
+                    <CardDescription>SDL et grades sélectionnés</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4 max-h-[380px] overflow-y-auto mt-2">
+                    {(() => {
+                      const selectedBySDL = Object.entries(apiGradesMap)
+                        .map(([sdl, grades]) => ({
+                          sdl,
+                          items: grades.filter((g) => checkedGrades[g.id]),
+                        }))
+                        .filter((group) => group.items.length > 0);
+
+                      if (selectedBySDL.length === 0) {
+                        return (
+                          <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-6">
+                            Aucune sélection pour le moment. Choisissez une SDL et cochez les grades à combiner.
+                          </p>
+                        );
+                      }
+
+                      const totalKg = selectedBySDL.reduce(
+                        (sum, group) =>
+                          sum + group.items.reduce((s, g) => s + (parseFloat(g.quantite) || 0), 0),
+                        0
+                      );
+                      const totalSacs = selectedBySDL.reduce(
+                        (sum, group) =>
+                          sum + group.items.reduce((s, g) => s + (parseInt(g.nombreDeSacs) || 0), 0),
+                        0
+                      );
+
+                      return (
+                        <>
+                          {selectedBySDL.map(({ sdl, items }) => (
+                            <div key={sdl} className="border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-2">
+                              <div className="font-semibold text-sm text-primary border-b border-slate-200 dark:border-slate-800 pb-1">
+                                {sdl}
+                              </div>
+                              <div className="space-y-1.5">
+                                {items.map((g) => (
+                                  <div key={g.id} className="flex items-center justify-between text-xs bg-slate-50 dark:bg-slate-900 px-2 py-1.5 rounded">
+                                    <div>
+                                      <span className="font-medium">{g.grade}</span>
+                                      <span className="text-slate-500 dark:text-slate-400 ml-2">
+                                        {g.quantite || 0} Kg · {g.nombreDeSacs || 0} Sacs
+                                      </span>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCheckGrade(g.id)}
+                                      className="text-slate-400 hover:text-red-500 ml-2"
+                                      title="Retirer"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+
+                          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-xs font-semibold flex justify-between text-slate-700 dark:text-slate-300">
+                            <span>Total combiné :</span>
+                            <span>{totalKg.toFixed(2)} Kg · {totalSacs} Sacs</span>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </CardContent>
                 </div>
-              </CardContent>
-              <CardFooter className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
-                <Button type="submit"> <Settings className="mr-2 h-4 w-4" /> Usiner</Button>
-              </CardFooter>
-            </Card>
+                <CardFooter className="flex justify-end gap-2 pt-4">
+                  <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
+                  <Button type="submit" disabled={loading}> <Settings className="mr-2 h-4 w-4" /> Usiner</Button>
+                </CardFooter>
+              </Card>
+            </div>
           </div>
         </form>
       </DialogContent>
