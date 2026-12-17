@@ -39,6 +39,11 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
   useEffect(() => {
     const loadData = async () => {
       try {
+
+        const sdls_by_societe = await fetchData("get", `cafe/stationslavage/get_tous_sdl`, { params: { code_societe: code_societe } });
+
+        setAllSDLs(sdls_by_societe)
+
         const pendingRes = await fetchData("get", `cafe/transfert_sdl_usine_detail_comfimation/get_transfert_comfirmed_par_societe_detail/`, { params: { code_societe: code_societe } });
 
         const details = pendingRes?.transfert_details_comfirmation || pendingRes?.results || [];
@@ -61,9 +66,11 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
           });
         });
 
+        console.log("ffff: ", pendingRes)
+
         const sdls = Object.keys(newMap);
         setApiGradesMap(newMap);
-        setAllSDLs(sdls);
+        //setAllSDLs(sdls);
         setSelectedSDL((prev) => (prev && sdls.includes(prev) ? prev : sdls[0] || ""));
 
         // Initialiser toutes les cases à cocher à false par défaut
@@ -261,8 +268,8 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
                       </SelectTrigger>
                       <SelectContent>
                         {allSDLs.map((sdl) => (
-                          <SelectItem key={sdl} value={sdl}>
-                            {sdl}
+                          <SelectItem key={sdl} value={sdl?.id}>
+                            {sdl?.sdl_nom}
                           </SelectItem>
                         ))}
                       </SelectContent>

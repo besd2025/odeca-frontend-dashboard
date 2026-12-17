@@ -8,6 +8,7 @@ import PaginationContent from "@/components/ui/pagination-content";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import InputForm from "./InputForm";
 import { fetchData } from "@/app/_utils/api";
+import { point } from "leaflet";
 
 export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdChange }) {
   const [activeTab, setActiveTab] = React.useState("Reception");
@@ -56,12 +57,9 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
           dateTransfert: item?.transfer_date || "-",
           dateReception: "-",
           usinageQuantitiesTotal: item?.total_quantite_confirme || 0,
-          status: item?.pret_usine || "",
+          status: "PRET_USINE",
         })) || [];
-        console.log(pendingRes)
-
         setReceptionsAllList(pendingMapped);
-
         setTotalCount((pendingRes?.count || 0));
       } else if (tab === "En cours") {
         const pendingRes = await fetchData("get", `cafe/usinages/get_usinage_encours_termine_par_societe/`, { params: { usinage_status: "EN_COURS", limit, offset: pointer } });
@@ -112,7 +110,7 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
 
   const handleLoadPretUsinageNbr = async () => {
     try {
-      const res = await fetchData("get", `cafe/transfert_sdl_usine_detail_comfimation/get_transfert_comfirmed_par_societe/`, { params: { pret_usine: "PRET_USINE" } });
+      const res = await fetchData("get", `cafe/transfert_sdl_usine_detail_comfimation/get_transfert_comfirmed_par_societe/`, { params: { pret_usine: "PRET_USINE", limit: 1 } });
       setPretUsinageNbr(res?.count || 0);
     } catch (error) {
       console.error("Error loading pret usinage nbr:", error);
@@ -123,7 +121,7 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
     try {
       const res = await fetchData("get", `cafe/usinages/get_usinage_encours_termine_par_societe/`, { params: { usinage_status: "EN_COURS", limit: 1 } });
       setEncoursUsinageNbr(res?.count || 0);
-      console.log("eeeeee:", res)
+
     } catch (error) {
       console.error("Error loading encours usinage nbr:", error);
     }
@@ -131,7 +129,7 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
 
   const handleLoadFinaliseUsinageNbr = async () => {
     try {
-      const res = await fetchData("get", `cafe/usinages/`, { params: { processing_status: "TERMINE" } });
+      const res = await fetchData("get", `cafe/usinages/`, { params: { processing_status: "TERMINE", limit: 1 } });
       setFinaliseNbr(res?.count || 0);
     } catch (error) {
       console.error("Error loading finalise usinage nbr:", error);
