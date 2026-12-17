@@ -29,6 +29,9 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
   const [open, setOpen] = useState(false);
   const [dateUsinage, setDateUsinage] = useState(new Date().toISOString().split("T")[0]);
   const [checkedGrades, setCheckedGrades] = useState({});
+  const [checkedGradesSpec, setCheckedGradesSpec] = useState({});
+  const [specified, setSpecified] = useState({});
+  const [customValues, setCustomValues] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [apiGradesMap, setApiGradesMap] = useState({});
@@ -87,6 +90,53 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
 
   const handleCheckGrade = (key) => {
     setCheckedGrades((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+  const handleCheckGradeSpec = (grade) => {
+    setSpecified((prev) => {
+      const next = !prev[grade.id];
+      if (next) {
+        setCustomValues((cv) => ({
+          ...cv,
+          [grade.id]: cv[grade.id] || {
+            quantite: grade.quantite,
+            nombreDeSacs: grade.nombreDeSacs,
+          },
+        }));
+      }
+      return { ...prev, [grade.id]: next };
+    });
+  };
+
+  const handleCustomValueChange = (id, field, value) => {
+    setCustomValues((prev) => ({
+      ...prev,
+      [id]: {
+        ...(prev[id] || {}),
+        [field]: value,
+      },
+    }));
+  };
+
+  const handleSaveSpec = (id) => {
+    const edited = customValues[id];
+    if (!edited) return;
+    setApiGradesMap((prev) => {
+      const updated = { ...prev };
+      Object.keys(updated).forEach((sdl) => {
+        updated[sdl] = updated[sdl].map((g) =>
+          g.id === id
+            ? {
+                ...g,
+                quantite: edited.quantite,
+                nombreDeSacs: edited.nombreDeSacs,
+              }
+            : g
+        );
+      });
+      return updated;
+    });
+    setCheckedGrades((prev) => ({ ...prev, [id]: true }));
+    setSpecified((prev) => ({ ...prev, [id]: false }));
   };
 
   const aggregateGrades = () => {
@@ -280,20 +330,53 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
                             <TableHead className="w-[150px]">Grade</TableHead>
                             <TableHead>Quantité (Kg)</TableHead>
                             <TableHead>Nombre de Sacs</TableHead>
-                            <TableHead>Sélectionner / Combiner</TableHead>
+                            <TableHead>Sélectionner / Combiner (Tous qte)</TableHead>
+                            <TableHead>Specifier</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {(apiGradesMap[selectedSDL] || []).map((g) => (
-                            <TableRow key={g.id}>
+                          {(apiGradesMap[selectedSDL] || []).map((g) => (<React.Fragment key={g.id}>
+                            <TableRow>
                               <TableCell className="font-medium">{g.grade}</TableCell>
                               <TableCell>{g.quantite || "-"} Kg</TableCell>
                               <TableCell>{g.nombreDeSacs || "-"} Sacs</TableCell>
                               <TableCell>
                                 <Checkbox checked={!!checkedGrades[g.id]} onCheckedChange={() => handleCheckGrade(g.id)} />
                               </TableCell>
+                              <TableCell>
+                                <Checkbox checked={!!specified[g.id]} onCheckedChange={() => handleCheckGradeSpec(g)} />
+                              </TableCell>
                             </TableRow>
+                            {specified[g.id] && (
+                              <TableRow>
+                                <TableCell className="font-medium">{""}</TableCell>
+                                <TableCell>
+                                  <Input
+                                    type="number"
+                                    value={customValues[g.id]?.quantite ?? g.quantite}
+                                    onChange={(e) => handleCustomValueChange(g.id, "quantite", e.target.value)}
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  <Input
+                                    type="number"
+                                    value={customValues[g.id]?.nombreDeSacs ?? g.nombreDeSacs}
+                                    onChange={(e) => handleCustomValueChange(g.id, "nombreDeSacs", e.target.value)}
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  {""}
+                                </TableCell>
+                                <TableCell>
+                                  <Button type="button" onClick={() => handleSaveSpec(g.id)}>
+                                    Enregistrer
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            )}
+                          </React.Fragment>
                           ))}
+
                         </TableBody>
                       </Table>
                     </div>

@@ -209,9 +209,11 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
             </TableHeader>
             <TableBody>
               {receptionsAllList.map((lot, index) => {
-                const isFinished = lot.status === "TERMINE";
-                const isReadyForUsinage = lot.status === "PRET_USINE";
-                const isInProcess = lot.status === "EN_COURS";
+                const isFinished = activeTab === "Finalisé";
+                const isReadyForUsinage = activeTab === "Reception";
+                const isInProcess = activeTab === "En cours";
+                console.log(receptionsAllList);
+
                 return (
                   <TableRow key={lot.id}>
                     <TableCell className="font-bold text-slate-900 dark:text-white">
