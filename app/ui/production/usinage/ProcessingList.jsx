@@ -64,18 +64,19 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
 
         setTotalCount((pendingRes?.count || 0));
       } else if (tab === "En cours") {
-        const pendingRes = await fetchData("get", `cafe/transfert_sdl_usine_detail_comfimation/get_transfert_comfirmed_par_societe/`, { params: { etat_selection: "EN_COURS", limit, offset: pointer } });
+        const pendingRes = await fetchData("get", `cafe/usinages/get_usinage_encours_termine_par_societe/`, { params: { usinage_status: "EN_COURS", limit, offset: pointer } });
         const pendingMapped = pendingRes?.results?.map((item) => ({
           id: item?.id,
-          code_societe: item?.code_societe || "",
-          societe: item?.nom_societe || "",
+          code_societe: item?.societe_code || "",
+          societe: item?.societe_nom || "",
           //sdls: item?.transfert_details_comfirmation?.transfert_details_comfirmation?.transfer?.sdl?.sdl_nom || [],
           sdls: item?.transfert_details_comfirmation || [],
           dateTransfert: item?.transfer_date || "-",
           dateReception: "-",
           usinageQuantitiesTotal: item?.total_quantite_confirme || 0,
-          status: item?.pret_usine || "",
+          status: item?.usinage_status || "",
         })) || [];
+        console.log("llllll:", pendingRes)
         setReceptionsAllList(pendingMapped);
         setTotalCount(pendingRes?.count || 0);
       } else if (tab === "Finalisé") {
@@ -120,9 +121,9 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
 
   const handleLoadEncoursUsinageNbr = async () => {
     try {
-      const res = await fetchData("get", `cafe/transfert_sdl_usine_detail_comfimation/get_transfert_comfirmed_par_societe/`, { params: { etat_selection: "EN_COURS" } });
+      const res = await fetchData("get", `cafe/usinages/get_usinage_encours_termine_par_societe/`, { params: { usinage_status: "EN_COURS", limit: 1 } });
       setEncoursUsinageNbr(res?.count || 0);
-      console.log(res)
+      console.log("eeeeee:", res)
     } catch (error) {
       console.error("Error loading encours usinage nbr:", error);
     }
@@ -211,7 +212,7 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
               {receptionsAllList.map((lot, index) => {
                 const isFinished = lot.status === "TERMINE";
                 const isReadyForUsinage = lot.status === "PRET_USINE";
-                const isInProcess = lot.status === "EN_COURS";
+                const isInProcess = lot?.status === "EN_COURS";
                 return (
                   <TableRow key={lot.id}>
                     <TableCell className="font-bold text-slate-900 dark:text-white">

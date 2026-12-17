@@ -94,6 +94,7 @@ export function LoginForm({ className, ...props }) {
       }
       const data = await response.json();
       const user = DecodeToJwt(data.access);
+      //console.log("ffff:", user)
       if (
         user?.category === "Admin" ||
         user?.category === "General" ||
