@@ -64,7 +64,7 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
       } else if (tab === "En cours") {
         const pendingRes = await fetchData("get", `cafe/usinages/get_usinage_encours_termine_par_societe/`, { params: { usinage_status: "EN_COURS", limit, offset: pointer } });
         const pendingMapped = pendingRes?.results?.map((item) => ({
-          id: item?.id,
+          id: item?.usinage_id,
           code_societe: item?.societe_code || "",
           societe: item?.societe_nom || "",
           //sdls: item?.transfert_details_comfirmation?.transfert_details_comfirmation?.transfer?.sdl?.sdl_nom || [],
@@ -74,7 +74,6 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
           usinageQuantitiesTotal: item?.total_quantite_confirme || 0,
           status: item?.usinage_status || "",
         })) || [];
-        console.log("llllll:", pendingRes)
         setReceptionsAllList(pendingMapped);
         setTotalCount(pendingRes?.count || 0);
       } else if (tab === "Finalisé") {
@@ -211,6 +210,7 @@ export default function ProcessingList({ lots, onFinalize, onViewDetails, onIdCh
                 const isFinished = lot.status === "TERMINE";
                 const isReadyForUsinage = lot.status === "PRET_USINE";
                 const isInProcess = lot?.status === "EN_COURS";
+
                 return (
                   <TableRow key={lot.id}>
                     <TableCell className="font-bold text-slate-900 dark:text-white">

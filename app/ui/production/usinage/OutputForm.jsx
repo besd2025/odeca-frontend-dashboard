@@ -46,11 +46,11 @@ export default function OutputForm({ lot, onSave, onCancel, readOnly = false }) 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const retoursData = await fetchData("get", `cafe/usinages/get_usinage_encours_par_societe/`, {
-          params: {
-            societe_code: lot?.code_societe
-          }
-        })
+        // const retoursData = await fetchData("get", `cafe/usinages/get_usinage_encours_par_societe/`, {
+        //   params: {
+        //     societe_code: lot?.code_societe
+        //   }
+        // })
         const data = await fetchData("get", `cafe/qualite_cafe/`, {
           params: {
             limit: 50,
@@ -59,7 +59,7 @@ export default function OutputForm({ lot, onSave, onCancel, readOnly = false }) 
         });
         const gradesData = data.results || data || [];
         setFullApiGrades(gradesData);
-        setUsinageId(retoursData?.usinage_id)
+        // setUsinageId(retoursData?.usinage_id)
         const newGrades = Array.isArray(gradesData)
           ? [...new Set(gradesData.map(item => typeof item === 'object' ? (item.nom || item.designation || item.name || item.code) : item).filter(Boolean))]
           : [];
@@ -139,7 +139,7 @@ export default function OutputForm({ lot, onSave, onCancel, readOnly = false }) 
       return;
     }
 
-    if (!UsinageId) {
+    if (!lot?.id) {
       toast.error("Pas de L'ID d'usinage correspondant.");
       return;
     }
@@ -163,45 +163,61 @@ export default function OutputForm({ lot, onSave, onCancel, readOnly = false }) 
           const gradeId = gradeObj?.id || grade;
           if (typeof val === "object") {
 
-            const formData = new FormData();
-            formData.append("usinage", UsinageId);
-            formData.append("observation", observation);
-            formData.append("quantite_sortie", val.kg);
-            formData.append("nombre_sacs", val.sacs);
-            formData.append("qualite", gradeId);
-            const isGradeChecked = !!checkedGrades[grade];
-            formData.append("pret_pour_triage", isGradeChecked)
+            // const formData = new FormData();
+            // formData.append("usinage", lot?.id);
+            // formData.append("observation", observation);
+            // formData.append("quantite_sortie", val.kg);
+            // formData.append("nombre_sacs", val.sacs);
+            // formData.append("qualite", gradeId);
+            // const isGradeChecked = !!checkedGrades[grade];
+            // formData.append("pret_pour_triage", isGradeChecked)
             const promise = new Promise(async (resolve, reject) => {
               try {
                 const results = await fetchData(
                   "post",
-                  `/cafe/production_apres_usinage/`,
+                  `/cafe/usinages/valider_fin_usinage/`,
                   {
                     params: {},
                     additionalHeaders: {},
-                    body: formData,
+                    body: {
+                      usinage_id: lot.id,
+                      productions: [
+                        {
+
+                          quantite_sortie: val.kg,
+                          qualite: gradeId,
+                          nombre_sacs: val.sacs,
+                          observation: observation,
+                          pret_pour_triage: true
+                        }
+                      ]
+                    }
+
+
                   },
                 );
 
                 if (results.status == 200 || results.status == 201) {
-                  const result2 = await fetchData(
-                    "patch",
-                    `/cafe/usinages/${UsinageId}/`,
-                    {
-                      params: {},
-                      additionalHeaders: {},
-                      body: {
-                        processing_status: 'TERMINE',
-                        date_fin: dateSortie,
-                        observation: observation
-                      },
-                    },
-                  );
-                  if (result2.status == 200 || result2.status == 201) {
-                    resolve({ lot: lot.id });
-                  } else {
-                    reject(new Error("Erreur"));
-                  }
+                  // const result2 = await fetchData(
+                  //   "patch",
+                  //   `/cafe/usinages/${UsinageId}/`,
+                  //   {
+                  //     params: {},
+                  //     additionalHeaders: {},
+                  //     body: {
+                  //       processing_status: 'TERMINE',
+                  //       date_fin: dateSortie,
+                  //       observation: observation
+                  //     },
+                  //   },
+                  // );
+                  // if (result2.status == 200 || result2.status == 201) {
+                  //   resolve({ lot: lot.id });
+                  // } else {
+                  //   reject(new Error("Erreur"));
+                  // }
+                  resolve({ lot: lot.id })
+                  // window.location.reload()
                 } else {
                   reject(new Error("Erreur"));
                 }

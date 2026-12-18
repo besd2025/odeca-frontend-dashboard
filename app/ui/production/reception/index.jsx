@@ -271,11 +271,12 @@ export default function ReceptionPage() {
                                                                 <DropdownMenuItem className="cursor-pointer">Confirmer</DropdownMenuItem>
                                                             </Link>
                                                         ) : (
-                                                            <Link href={`/odeca-production/usine/usinage/?receptionId=${lot.id}`}>
-                                                                <Button size="sm" variant="default" className="w-full gap-1 cursor-pointer">
-                                                                    <Settings className="h-3 w-3" /> Usiner
-                                                                </Button>
-                                                            </Link>
+                                                            // <Link href={`/odeca-production/usine/usinage/?receptionId=${lot.id}`}>
+                                                            //     <Button size="sm" variant="default" className="w-full gap-1 cursor-pointer">
+                                                            //         <Settings className="h-3 w-3" /> Usiner
+                                                            //     </Button>
+                                                            // </Link>
+                                                            <></>
 
                                                         )}
                                                         {lot.status === "en attente" ? (

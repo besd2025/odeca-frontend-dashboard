@@ -29,6 +29,9 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
   const [open, setOpen] = useState(false);
   const [dateUsinage, setDateUsinage] = useState(new Date().toISOString().split("T")[0]);
   const [checkedGrades, setCheckedGrades] = useState({});
+  const [checkedGradesSpec, setCheckedGradesSpec] = useState({});
+  const [specified, setSpecified] = useState({});
+  const [customValues, setCustomValues] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [apiGradesMap, setApiGradesMap] = useState({});
@@ -42,22 +45,46 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
 
         const sdls_by_societe = await fetchData("get", `cafe/stationslavage/get_tous_sdl`, { params: { code_societe: code_societe } });
 
-        setAllSDLs(sdls_by_societe)
+        setAllSDLs(Array.isArray(sdls_by_societe) ? sdls_by_societe : sdls_by_societe?.results || []);
 
-        const pendingRes = await fetchData("get", `cafe/transfert_sdl_usine_detail_comfimation/get_transfert_comfirmed_par_societe_detail/`, { params: { code_societe: code_societe } });
+      } catch (error) {
+        console.error("Error fetching confirmed receptions:", error);
+      }
+    }
+
+    if (open && code_societe) {
+      setSelectedSDL("");
+      setApiGradesMap({});
+      setCheckedGrades({});
+      setSpecified({});
+      setCustomValues({});
+      loadData();
+    }
+  }, [open, code_societe]);
+
+  const OnSelectSDLsChange = async (value) => {
+    const selected = allSDLs.find(
+      (sdl) => String(sdl.sdl_nom) === value
+    );
+    const sdlId = selected?.id;
+    const selectedSdlName = selected?.sdl_nom || value;
+    setSelectedSDL(value);
+
+    if (sdlId) {
+      try {
+        const pendingRes = await fetchData("get", `cafe/transfert_sdl_usine_detail_comfimation/get_transfert_comfirmed_par_societe_detail/`, { params: { code_societe: code_societe, sdl_id: sdlId } });
 
         const details = pendingRes?.transfert_details_comfirmation || pendingRes?.results || [];
         const newMap = {};
         details.forEach(item => {
-          const sdlName = item?.transfert_detail?.transfer?.sdl?.sdl_nom || item?.sdl?.sdl_nom || "";
+          const itemSdlName = item?.transfert_detail?.transfer?.sdl?.sdl_nom || item?.sdl?.sdl_nom || selectedSdlName;
           const gradeName = item?.grade?.grade_name || item?.transfert_detail?.grade?.grade_name || item?.grade || "";
           const quantiteBrut = parseFloat(item?.quantite_confirme_brut || 0);
           const quantiteTare = parseFloat(item?.quantite_confirme_tare || 0);
           const quantite = quantiteBrut > 0 ? (quantiteBrut - quantiteTare) : parseFloat(item?.quantite || 0);
           const sacs = item?.nombre_sac || item?.sacs || 0;
-
-          if (!newMap[sdlName]) newMap[sdlName] = [];
-          newMap[sdlName].push({
+          if (!newMap[itemSdlName]) newMap[itemSdlName] = [];
+          newMap[itemSdlName].push({
             id: item.id,
             grade: gradeName,
             quantite: quantite.toString(),
@@ -66,34 +93,92 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
           });
         });
 
-        console.log("ffff: ", pendingRes)
-
-        const sdls = Object.keys(newMap);
-        setApiGradesMap(newMap);
-        //setAllSDLs(sdls);
-        setSelectedSDL((prev) => (prev && sdls.includes(prev) ? prev : sdls[0] || ""));
-
-        // Initialiser toutes les cases à cocher à false par défaut
-        const initialChecked = {};
-        Object.entries(newMap).forEach(([sdl, grades]) => {
-          grades.forEach(g => {
-            initialChecked[g.id] = false;
+        setApiGradesMap((prev) => {
+          const merged = { ...prev };
+          if (!newMap[selectedSdlName] && !merged[selectedSdlName]) {
+            merged[selectedSdlName] = [];
+          }
+          Object.entries(newMap).forEach(([sdlKey, grades]) => {
+            const existingById = new Map((prev[sdlKey] || []).map((g) => [g.id, g]));
+            merged[sdlKey] = grades.map((g) => {
+              const existing = existingById.get(g.id);
+              return existing?.isCustom ? existing : g;
+            });
           });
+          return merged;
         });
-        setCheckedGrades(initialChecked);
+
+        // Conserver les sélections existantes des autres SDL et initialiser uniquement les nouveaux grades
+        setCheckedGrades((prev) => {
+          const next = { ...prev };
+          Object.values(newMap).forEach((grades) => {
+            grades.forEach((g) => {
+              if (next[g.id] === undefined) {
+                next[g.id] = false;
+              }
+            });
+          });
+          return next;
+        });
 
       } catch (error) {
         console.error("Error fetching confirmed receptions:", error);
       }
     }
+  }
 
-    if (open && code_societe) {
-      loadData();
-    }
-  }, [open, code_societe]);
+
 
   const handleCheckGrade = (key) => {
     setCheckedGrades((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+  const handleCheckGradeSpec = (grade) => {
+    setSpecified((prev) => {
+      const next = !prev[grade.id];
+      if (next) {
+        setCustomValues((cv) => ({
+          ...cv,
+          [grade.id]: cv[grade.id] || {
+            quantite: grade.quantite,
+            nombreDeSacs: grade.nombreDeSacs,
+          },
+        }));
+      }
+      return { ...prev, [grade.id]: next };
+    });
+  };
+
+  const handleCustomValueChange = (id, field, value) => {
+    setCustomValues((prev) => ({
+      ...prev,
+      [id]: {
+        ...(prev[id] || {}),
+        [field]: value,
+      },
+    }));
+  };
+
+  const handleSaveSpec = (id) => {
+    const edited = customValues[id];
+    if (!edited) return;
+    setApiGradesMap((prev) => {
+      const updated = { ...prev };
+      Object.keys(updated).forEach((sdl) => {
+        updated[sdl] = updated[sdl].map((g) =>
+          g.id === id
+            ? {
+              ...g,
+              quantite: edited.quantite,
+              nombreDeSacs: edited.nombreDeSacs,
+              isCustom: true,
+            }
+            : g
+        );
+      });
+      return updated;
+    });
+    setCheckedGrades((prev) => ({ ...prev, [id]: true }));
+    setSpecified((prev) => ({ ...prev, [id]: false }));
   };
 
   const aggregateGrades = () => {
@@ -121,6 +206,7 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
     setLoading(true);
     if (!societe) {
       toast.error("Veuillez sélectionner la société.");
+      setLoading(false);
       return;
     }
 
@@ -184,6 +270,7 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
       }
     }
     else {
+      setLoading(false);
       toast.error("Aucune donnée selectionnée.");
     }
   }
@@ -242,8 +329,8 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
                 <div className="mt-4">
                   <div className="flex flex-wrap gap-2">
                     {allSDLs.map((sdl, index) => (
-                      <div key={index + 1} className="bg-primary/10 border border-primary/20 dark:bg-primary/20 text-slate-800 dark:text-slate-200 px-3 py-1 rounded-full text-xs font-semibold">
-                        {sdl}
+                      <div key={sdl?.id ?? index} className="bg-primary/10 border border-primary/20 dark:bg-primary/20 text-slate-800 dark:text-slate-200 px-3 py-1 rounded-full text-xs font-semibold">
+                        {sdl?.sdl_nom}
                       </div>
                     ))}
                   </div>
@@ -262,16 +349,18 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <Label className="font-semibold text-slate-700 dark:text-slate-300">Sélectionner une SDL</Label>
-                    <Select value={selectedSDL} onValueChange={setSelectedSDL}>
+                    <Select value={selectedSDL} onValueChange={OnSelectSDLsChange}>
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Choisir une SDL..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {allSDLs.map((sdl) => (
-                          <SelectItem key={sdl} value={sdl?.id}>
-                            {sdl?.sdl_nom}
-                          </SelectItem>
-                        ))}
+                        {allSDLs
+                          .filter((sdl) => sdl?.id && sdl?.sdl_nom)
+                          .map((sdl) => (
+                            <SelectItem key={sdl?.id} value={sdl.sdl_nom}>
+                              {sdl.sdl_nom}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -287,20 +376,53 @@ export default function InputForm({ onAddLot, id, code_societe, societe }) {
                             <TableHead className="w-[150px]">Grade</TableHead>
                             <TableHead>Quantité (Kg)</TableHead>
                             <TableHead>Nombre de Sacs</TableHead>
-                            <TableHead>Sélectionner / Combiner</TableHead>
+                            <TableHead>Sélectionner / Combiner (Tous qte)</TableHead>
+                            <TableHead>Specifier</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {(apiGradesMap[selectedSDL] || []).map((g) => (
-                            <TableRow key={g.id}>
+                          {(apiGradesMap[selectedSDL] || []).map((g) => (<React.Fragment key={g.id}>
+                            <TableRow>
                               <TableCell className="font-medium">{g.grade}</TableCell>
                               <TableCell>{g.quantite || "-"} Kg</TableCell>
                               <TableCell>{g.nombreDeSacs || "-"} Sacs</TableCell>
                               <TableCell>
                                 <Checkbox checked={!!checkedGrades[g.id]} onCheckedChange={() => handleCheckGrade(g.id)} />
                               </TableCell>
+                              <TableCell>
+                                <Checkbox checked={!!specified[g.id]} onCheckedChange={() => handleCheckGradeSpec(g)} />
+                              </TableCell>
                             </TableRow>
+                            {specified[g.id] && (
+                              <TableRow>
+                                <TableCell className="font-medium">{""}</TableCell>
+                                <TableCell>
+                                  <Input
+                                    type="number"
+                                    value={customValues[g.id]?.quantite ?? g.quantite}
+                                    onChange={(e) => handleCustomValueChange(g.id, "quantite", e.target.value)}
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  <Input
+                                    type="number"
+                                    value={customValues[g.id]?.nombreDeSacs ?? g.nombreDeSacs}
+                                    onChange={(e) => handleCustomValueChange(g.id, "nombreDeSacs", e.target.value)}
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  {""}
+                                </TableCell>
+                                <TableCell>
+                                  <Button type="button" onClick={() => handleSaveSpec(g.id)}>
+                                    Enregistrer
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            )}
+                          </React.Fragment>
                           ))}
+
                         </TableBody>
                       </Table>
                     </div>
